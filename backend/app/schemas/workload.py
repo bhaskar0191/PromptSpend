@@ -55,3 +55,13 @@ class CalculateResponse(BaseModel):
     current_monthly_cost: float
     optimized_cost: float
     annual_savings: float
+
+
+class ModelRecommendation(BaseModel):
+    provider: str
+    current_model: str
+    recommended_model: str
+
+
+class RecommendationResponse(BaseModel):
+    recommendations: list[ModelRecommendation]

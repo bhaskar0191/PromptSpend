@@ -1,0 +1,149 @@
+import { useEffect, useState } from 'react'
+import axios from 'axios'
+
+type RecommendationWorkload = {
+  provider: string
+  model: string
+  requests_month: number
+  input_tokens: number
+  output_tokens: number
+}
+
+type ModelRecommendation = {
+  provider: string
+  current_model: string
+  recommended_model: string
+}
+
+type RecommendationResponse = {
+  recommendations: ModelRecommendation[]
+}
+
+type RecommendationCardProps = {
+  workloads: RecommendationWorkload[]
+}
+
+const apiBaseUrl = import.meta.env.VITE_API_BASE_URL ?? 'http://127.0.0.1:8000'
+
+function getErrorMessage(error: unknown) {
+  if (axios.isAxiosError(error)) {
+    const detail: unknown = error.response?.data?.detail
+    if (typeof detail === 'string') return detail
+  }
+  return 'Could not load model recommendations. Check the API connection and try again.'
+}
+
+export default function RecommendationCard({ workloads }: RecommendationCardProps) {
+  const [recommendations, setRecommendations] = useState<ModelRecommendation[]>([])
+  const [isLoading, setIsLoading] = useState(false)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    if (workloads.length === 0) {
+      setRecommendations([])
+      setError('')
+      setIsLoading(false)
+      return
+    }
+
+    const controller = new AbortController()
+    setRecommendations([])
+    setError('')
+    setIsLoading(true)
+
+    axios
+      .post<RecommendationResponse>(
+        `${apiBaseUrl}/api/recommendations`,
+        { workloads },
+        { signal: controller.signal },
+      )
+      .then(({ data }) => setRecommendations(data.recommendations))
+      .catch((requestError: unknown) => {
+        if (!controller.signal.aborted) setError(getErrorMessage(requestError))
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setIsLoading(false)
+      })
+
+    return () => controller.abort()
+  }, [workloads])
+
+  return (
+    <section
+      aria-busy={isLoading}
+      aria-labelledby="recommendations-title"
+      className="w-full rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8"
+    >
+      <div className="mb-6">
+        <p className="text-sm font-semibold uppercase tracking-wide text-indigo-600">
+          Model optimization
+        </p>
+        <h2 id="recommendations-title" className="mt-1 text-2xl font-bold text-slate-900">
+          Recommendations
+        </h2>
+        <p className="mt-2 text-sm text-slate-600">
+          Suggested models from the backend optimizer for each workload.
+        </p>
+      </div>
+
+      {workloads.length === 0 ? (
+        <p className="rounded-lg bg-slate-50 px-4 py-3 text-sm text-slate-600">
+          Save a complete workload to see model recommendations.
+        </p>
+      ) : isLoading ? (
+        <p role="status" className="rounded-lg bg-slate-50 px-4 py-3 text-sm text-slate-600">
+          Finding model recommendations…
+        </p>
+      ) : error ? (
+        <p role="alert" className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
+          {error}
+        </p>
+      ) : (
+        <ul className="space-y-3">
+          {recommendations.map((recommendation, index) => {
+            const isAlreadyOptimized =
+              recommendation.current_model.toLowerCase() ===
+              recommendation.recommended_model.toLowerCase()
+
+            return (
+              <li
+                key={`${recommendation.provider}-${recommendation.current_model}-${index}`}
+                className="rounded-xl border border-slate-200 p-4"
+              >
+                <p className="text-sm font-medium text-slate-600">
+                  {recommendation.provider}
+                </p>
+                <div className="mt-3 grid gap-3 sm:grid-cols-[1fr_auto_1fr] sm:items-center">
+                  <div>
+                    <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
+                      Current model
+                    </p>
+                    <p className="mt-1 font-semibold text-slate-900">
+                      {recommendation.current_model}
+                    </p>
+                  </div>
+                  <span aria-hidden="true" className="hidden text-slate-400 sm:block">
+                    →
+                  </span>
+                  <div>
+                    <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
+                      Recommended model
+                    </p>
+                    <p className="mt-1 font-semibold text-indigo-700">
+                      {recommendation.recommended_model}
+                    </p>
+                  </div>
+                </div>
+                <p className="mt-3 text-sm text-emerald-700">
+                  {isAlreadyOptimized
+                    ? 'This workload is already using the recommended model.'
+                    : 'Switch to this model to optimize this workload.'}
+                </p>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </section>
+  )
+}
