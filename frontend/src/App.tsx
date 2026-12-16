@@ -1,9 +1,11 @@
 
 
+import WorkloadForm from './components/WorkloadForm'
+
 const App = () => {
   return (
-    <div className="flex flex-col items-center justify-center min-h-screen bg-gray-100">
-      <h1>Hello, Vite + React!</h1>
+    <main className="flex min-h-screen items-center justify-center bg-slate-50 p-4">
+      <WorkloadForm />
     </div>
   )
 }
