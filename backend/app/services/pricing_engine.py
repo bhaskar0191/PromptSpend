@@ -14,15 +14,14 @@ MODEL_RATES = {
     "gpt-4o-mini": (Decimal("0.15"), Decimal("0.60")),
     "gpt-4.1": (Decimal("2.00"), Decimal("8.00")),
     "gpt-4.1-mini": (Decimal("0.40"), Decimal("1.60")),
+    "claude-3-5-sonnet": (Decimal("3.00"), Decimal("15.00")),
 }
+_DEFAULT_MODEL_RATES = (Decimal("3.00"), Decimal("15.00"))
 
 
 def _monthly_cost(workload: WorkloadCostInput, model: str) -> Decimal:
-    rates = MODEL_RATES.get(model)
-    if rates is None:
-        raise ValueError(f"No pricing rates are available for model {model}")
-
-    input_rate, output_rate = rates
+    normalized_model = model.strip().casefold()
+    input_rate, output_rate = MODEL_RATES.get(normalized_model, _DEFAULT_MODEL_RATES)
     monthly_input_tokens = workload.requests_month * workload.input_tokens
     monthly_output_tokens = workload.requests_month * workload.output_tokens
     return (

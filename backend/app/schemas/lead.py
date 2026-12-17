@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Optional
 
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
 
 class LeadCreate(BaseModel):
@@ -13,9 +13,7 @@ class LeadCreate(BaseModel):
 
 
 class LeadResponse(LeadCreate):
+    model_config = ConfigDict(from_attributes=True)
+
     id: str = Field(max_length=36)
     created_at: datetime
-
-    class Config:
-        orm_mode = True
-        from_attributes = True

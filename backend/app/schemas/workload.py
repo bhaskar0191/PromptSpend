@@ -1,6 +1,6 @@
 from typing import Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class WorkloadCreate(BaseModel):
@@ -14,11 +14,9 @@ class WorkloadCreate(BaseModel):
 
 
 class WorkloadResponse(WorkloadCreate):
-    id: str = Field(max_length=36)
+    model_config = ConfigDict(from_attributes=True)
 
-    class Config:
-        orm_mode = True
-        from_attributes = True
+    id: str = Field(max_length=36)
 
 
 class WorkloadParseRequest(BaseModel):
