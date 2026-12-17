@@ -39,6 +39,23 @@ export default function Home() {
     navigate('/results', { state: { workloads } })
   }
 
+  function handleAnalyze() {
+    const saved = sessionStorage.getItem('meterline-workloads')
+    if (saved) {
+      try {
+        const workloads = JSON.parse(saved) as CostBreakdownWorkload[]
+        if (workloads.length > 0) {
+          navigate('/results', { state: { workloads } })
+          return
+        }
+      } catch {
+        sessionStorage.removeItem('meterline-workloads')
+      }
+    }
+
+    document.getElementById('analyzer')?.scrollIntoView({ behavior: 'smooth' })
+  }
+
   function handleWorkloadsParsed(parsedWorkloads: ParsedWorkload[]) {
     const completeWorkloads = parsedWorkloads
       .filter(
@@ -104,15 +121,16 @@ export default function Home() {
                 and make every token count.
               </p>
               <div className="mt-9 flex flex-col gap-3 sm:flex-row">
-                <a
+                <button
+                  type="button"
                   className="inline-flex items-center justify-center rounded-lg bg-slate-950 px-5 py-3.5 text-sm font-semibold text-white shadow-lg shadow-slate-950/10 transition hover:-translate-y-0.5 hover:bg-slate-800"
-                  href="#analyzer"
+                  onClick={handleAnalyze}
                 >
                   Analyze your spend
                   <svg aria-hidden="true" className="ml-2" fill="none" height="18" viewBox="0 0 24 24" width="18">
                     <path d="M5 12h14m-5-5 5 5-5 5" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" />
                   </svg>
-                </a>
+                </button>
                 <a
                   className="inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-5 py-3.5 text-sm font-semibold text-slate-800 transition hover:border-slate-400 hover:bg-slate-50"
                   href="#how-it-works"

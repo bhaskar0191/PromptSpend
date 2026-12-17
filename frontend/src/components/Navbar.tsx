@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 
 const links = [
   { label: 'How it works', href: '#how-it-works' },
@@ -18,7 +19,7 @@ const Navbar = () => {
         className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4 sm:px-8"
       >
         <a
-          aria-label="Meterline home"
+          aria-label="Token Analyzer home"
           className="flex items-center gap-2.5"
           href="/"
           onClick={closeMenu}
@@ -38,29 +39,17 @@ const Navbar = () => {
             </svg>
           </span>
           <span className="text-lg font-semibold tracking-tight text-slate-950">
-            meterline
+            Token Analyzer
           </span>
         </a>
 
-        <div className="hidden items-center gap-8 md:flex">
-          {links.map((link) => (
-            <a
-              className="text-sm font-medium text-slate-600 transition-colors hover:text-slate-950"
-              href={link.href}
-              key={link.label}
-            >
-              {link.label}
-            </a>
-          ))}
-        </div>
-
         <div className="hidden items-center gap-5 md:flex">
-          <a
+          <Link
             className="text-sm font-medium text-slate-700 transition-colors hover:text-slate-950"
-            href="#sign-in"
+            to="/login"
           >
             Sign in
-          </a>
+          </Link>
           <a
             className="rounded-lg bg-slate-950 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500"
             href="#analyzer"
@@ -126,6 +115,13 @@ const Navbar = () => {
             >
               Analyze your spend
             </a>
+            <Link
+              className="mt-1 rounded-lg border border-slate-300 px-4 py-3 text-center text-sm font-semibold text-slate-800 hover:bg-slate-50"
+              to="/login"
+              onClick={closeMenu}
+            >
+              Sign in
+            </Link>
           </div>
         </div>
       )}

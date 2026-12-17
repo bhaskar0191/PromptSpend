@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import axios from 'axios'
 
 export type CostBreakdownWorkload = {
@@ -42,13 +42,16 @@ export default function CostBreakdown({ workloads, onCalculated }: CostBreakdown
   const [costs, setCosts] = useState<CostBreakdownResult | null>(null)
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState('')
+  const onCalculatedRef = useRef(onCalculated)
+  onCalculatedRef.current = onCalculated
+  const workloadKey = JSON.stringify(workloads)
 
   useEffect(() => {
     if (workloads.length === 0) {
       setCosts(null)
       setError('')
       setIsLoading(false)
-      onCalculated?.(null)
+      onCalculatedRef.current?.(null)
       return
     }
 
@@ -56,7 +59,7 @@ export default function CostBreakdown({ workloads, onCalculated }: CostBreakdown
     setCosts(null)
     setError('')
     setIsLoading(true)
-    onCalculated?.(null)
+    onCalculatedRef.current?.(null)
 
     axios
       .post<CostBreakdownResult>(
@@ -67,7 +70,7 @@ export default function CostBreakdown({ workloads, onCalculated }: CostBreakdown
       .then(({ data }) => {
         if (!controller.signal.aborted) {
           setCosts(data)
-          onCalculated?.(data)
+          onCalculatedRef.current?.(data)
         }
       })
       .catch((requestError: unknown) => {
@@ -78,7 +81,7 @@ export default function CostBreakdown({ workloads, onCalculated }: CostBreakdown
       })
 
     return () => controller.abort()
-  }, [workloads, onCalculated])
+  }, [workloadKey])
 
   return (
     <section

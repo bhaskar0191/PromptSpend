@@ -1,4 +1,5 @@
 from sqlalchemy import CHAR, Column, Numeric, String, TIMESTAMP, func
+from sqlalchemy.orm import relationship
 
 from app.core.database import Base
 
@@ -14,3 +15,6 @@ class Report(Base):
     created_at = Column(
         TIMESTAMP, nullable=False, server_default=func.current_timestamp()
     )
+
+    leads = relationship("Lead", back_populates="report")
+    workloads = relationship("Workload", back_populates="report")

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import Navbar from '../components/Navbar'
 import CostBreakdown, {
@@ -27,9 +27,13 @@ export default function Results() {
   const location = useLocation()
   const locationState = (location.state as ResultsLocationState | null) ?? {}
   const [costs, setCosts] = useState<CostBreakdownResult | null>(null)
-  const workloads = locationState.workloads?.length
-    ? locationState.workloads
-    : readSavedWorkloads()
+  const workloads = useMemo(
+    () =>
+      locationState.workloads?.length
+        ? locationState.workloads
+        : readSavedWorkloads(),
+    [locationState.workloads],
+  )
 
   return (
     <div className="min-h-screen bg-[#f7f9f7] text-slate-950">

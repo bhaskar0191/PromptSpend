@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import axios from 'axios'
+import toast from 'react-hot-toast'
 
 type RecommendationWorkload = {
   provider: string
@@ -37,11 +38,14 @@ export default function RecommendationCard({ workloads }: RecommendationCardProp
   const [recommendations, setRecommendations] = useState<ModelRecommendation[]>([])
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState('')
+  const [trackingError, setTrackingError] = useState('')
+  const workloadKey = JSON.stringify(workloads)
 
   useEffect(() => {
     if (workloads.length === 0) {
       setRecommendations([])
       setError('')
+      setTrackingError('')
       setIsLoading(false)
       return
     }
@@ -49,6 +53,7 @@ export default function RecommendationCard({ workloads }: RecommendationCardProp
     const controller = new AbortController()
     setRecommendations([])
     setError('')
+    setTrackingError('')
     setIsLoading(true)
 
     axios
@@ -57,7 +62,43 @@ export default function RecommendationCard({ workloads }: RecommendationCardProp
         { workloads },
         { signal: controller.signal },
       )
-      .then(({ data }) => setRecommendations(data.recommendations))
+      .then(async ({ data }) => {
+        setRecommendations(data.recommendations)
+
+        try {
+          const report = await axios.post(
+            `${apiBaseUrl}/api/reports`,
+            {},
+            { signal: controller.signal },
+          )
+
+          await Promise.all(
+            workloads.map((workload) =>
+              axios.post(
+                `${apiBaseUrl}/api/workloads`,
+                { ...workload, report_id: report.data.id },
+                { signal: controller.signal },
+              ),
+            ),
+          )
+
+          await axios.post(
+            `${apiBaseUrl}/api/leads`,
+            { report_id: report.data.id },
+            { signal: controller.signal },
+          )
+          toast.success('Report, workloads, and lead created')
+        } catch (trackingRequestError: unknown) {
+          if (!controller.signal.aborted) {
+            const message = getErrorMessage(trackingRequestError).replace(
+              'Could not load model recommendations.',
+              'Could not save the report or lead.',
+            )
+            setTrackingError(message)
+            toast.error(message)
+          }
+        }
+      })
       .catch((requestError: unknown) => {
         if (!controller.signal.aborted) setError(getErrorMessage(requestError))
       })
@@ -66,7 +107,7 @@ export default function RecommendationCard({ workloads }: RecommendationCardProp
       })
 
     return () => controller.abort()
-  }, [workloads])
+  }, [workloadKey])
 
   return (
     <section
@@ -99,8 +140,14 @@ export default function RecommendationCard({ workloads }: RecommendationCardProp
           {error}
         </p>
       ) : (
-        <ul className="space-y-3">
-          {recommendations.map((recommendation, index) => {
+        <>
+          {trackingError && (
+            <p role="alert" className="mb-3 rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-800">
+              {trackingError}
+            </p>
+          )}
+          <ul className="space-y-3">
+            {recommendations.map((recommendation, index) => {
             const isAlreadyOptimized =
               recommendation.current_model.toLowerCase() ===
               recommendation.recommended_model.toLowerCase()
@@ -141,8 +188,9 @@ export default function RecommendationCard({ workloads }: RecommendationCardProp
                 </p>
               </li>
             )
-          })}
-        </ul>
+            })}
+          </ul>
+        </>
       )}
     </section>
   )
