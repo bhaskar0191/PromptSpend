@@ -12,7 +12,7 @@ class Lead(Base):
     id = Column(CHAR(36), primary_key=True)
     report_id = Column(CHAR(36), ForeignKey("reports.id"), nullable=True)
     email = Column(Text, nullable=True)
-    company = Column(Text, nullable=True)
+    company_name = Column(Text, nullable=True)
     role = Column(Text, nullable=True)
     spend_band = Column(Text, nullable=True)
     created_at = Column(TIMESTAMP, nullable=True, default=datetime.utcnow)

@@ -7,10 +7,10 @@ from pydantic import BaseModel, ConfigDict, Field
 
 class ReportCreate(BaseModel):
     share_id: Optional[str] = Field(default=None, max_length=255)
-    current_cost: Optional[Decimal] = Field(
+    total_current_cost: Optional[Decimal] = Field(
         default=None, max_digits=10, decimal_places=2
     )
-    optimized_cost: Optional[Decimal] = Field(
+    total_optimized_cost: Optional[Decimal] = Field(
         default=None, max_digits=10, decimal_places=2
     )
     annual_savings: Optional[Decimal] = Field(

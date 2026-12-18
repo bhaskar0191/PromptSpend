@@ -9,8 +9,8 @@ class Report(Base):
 
     id = Column(CHAR(36), primary_key=True)
     share_id = Column(String(255), unique=True, nullable=True)
-    current_cost = Column(Numeric(10, 2), nullable=True)
-    optimized_cost = Column(Numeric(10, 2), nullable=True)
+    total_current_cost = Column(Numeric(10, 2), nullable=True)
+    total_optimized_cost = Column(Numeric(10, 2), nullable=True)
     annual_savings = Column(Numeric(10, 2), nullable=True)
     created_at = Column(
         TIMESTAMP, nullable=False, server_default=func.current_timestamp()

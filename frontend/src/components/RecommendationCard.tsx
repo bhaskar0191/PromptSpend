@@ -35,22 +35,22 @@ const apiBaseUrl = import.meta.env.VITE_API_BASE_URL ?? 'http://127.0.0.1:8000'
 
 function readLeadDetails() {
   const stored = sessionStorage.getItem('meterline-lead')
-  if (!stored) return { company: null, role: null, spend_band: null }
+  if (!stored) return { company_name: null, role: null, spend_band: null }
 
   try {
     const lead = JSON.parse(stored) as {
-      company?: string
+      company_name?: string
       role?: string
       spend_band?: string
     }
     return {
-      company: lead.company?.trim() || null,
+      company_name: lead.company_name?.trim() || null,
       role: lead.role?.trim() || null,
       spend_band: lead.spend_band?.trim() || null,
     }
   } catch {
     sessionStorage.removeItem('meterline-lead')
-    return { company: null, role: null, spend_band: null }
+    return { company_name: null, role: null, spend_band: null }
   }
 }
 
@@ -103,8 +103,8 @@ export default function RecommendationCard({ workloads }: RecommendationCardProp
           const report = await axios.post(
             `${apiBaseUrl}/api/reports`,
             {
-              current_cost: costs.current_monthly_cost,
-              optimized_cost: costs.optimized_cost,
+              total_current_cost: costs.current_monthly_cost,
+              total_optimized_cost: costs.optimized_cost,
               annual_savings: costs.annual_savings,
             },
             { signal: controller.signal },

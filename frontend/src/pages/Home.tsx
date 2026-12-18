@@ -92,7 +92,14 @@ export default function Home() {
     }
 
     if (lead) {
-      sessionStorage.setItem('meterline-lead', JSON.stringify(lead))
+      sessionStorage.setItem(
+        'Token Analyzer-lead',
+        JSON.stringify({
+          company_name: lead.company,
+          role: lead.role,
+          spend_band: lead.spend_band,
+        }),
+      )
     }
 
     openResults([
