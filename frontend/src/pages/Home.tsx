@@ -77,7 +77,10 @@ export default function Home() {
     openResults(completeWorkloads)
   }
 
-  function handleWorkloadCreated(workload: CreatedWorkload) {
+  function handleWorkloadCreated(
+    workload: CreatedWorkload,
+    lead?: { company: string; role: string; spend_band: string },
+  ) {
     if (
       !workload.provider?.trim() ||
       !workload.model?.trim() ||
@@ -86,6 +89,10 @@ export default function Home() {
       workload.output_tokens === undefined
     ) {
       return
+    }
+
+    if (lead) {
+      sessionStorage.setItem('meterline-lead', JSON.stringify(lead))
     }
 
     openResults([

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import axios from 'axios'
 import toast from 'react-hot-toast'
+import { useAuth } from '../context/AuthContext'
 
 type RecommendationWorkload = {
   provider: string
@@ -20,11 +21,38 @@ type RecommendationResponse = {
   recommendations: ModelRecommendation[]
 }
 
+type CostBreakdownResult = {
+  current_monthly_cost: number
+  optimized_cost: number
+  annual_savings: number
+}
+
 type RecommendationCardProps = {
   workloads: RecommendationWorkload[]
 }
 
 const apiBaseUrl = import.meta.env.VITE_API_BASE_URL ?? 'http://127.0.0.1:8000'
+
+function readLeadDetails() {
+  const stored = sessionStorage.getItem('meterline-lead')
+  if (!stored) return { company: null, role: null, spend_band: null }
+
+  try {
+    const lead = JSON.parse(stored) as {
+      company?: string
+      role?: string
+      spend_band?: string
+    }
+    return {
+      company: lead.company?.trim() || null,
+      role: lead.role?.trim() || null,
+      spend_band: lead.spend_band?.trim() || null,
+    }
+  } catch {
+    sessionStorage.removeItem('meterline-lead')
+    return { company: null, role: null, spend_band: null }
+  }
+}
 
 function getErrorMessage(error: unknown) {
   if (axios.isAxiosError(error)) {
@@ -35,6 +63,7 @@ function getErrorMessage(error: unknown) {
 }
 
 export default function RecommendationCard({ workloads }: RecommendationCardProps) {
+  const { user } = useAuth()
   const [recommendations, setRecommendations] = useState<ModelRecommendation[]>([])
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState('')
@@ -66,9 +95,18 @@ export default function RecommendationCard({ workloads }: RecommendationCardProp
         setRecommendations(data.recommendations)
 
         try {
+          const { data: costs } = await axios.post<CostBreakdownResult>(
+            `${apiBaseUrl}/api/calculate`,
+            { workloads },
+            { signal: controller.signal },
+          )
           const report = await axios.post(
             `${apiBaseUrl}/api/reports`,
-            {},
+            {
+              current_cost: costs.current_monthly_cost,
+              optimized_cost: costs.optimized_cost,
+              annual_savings: costs.annual_savings,
+            },
             { signal: controller.signal },
           )
 
@@ -84,7 +122,11 @@ export default function RecommendationCard({ workloads }: RecommendationCardProp
 
           await axios.post(
             `${apiBaseUrl}/api/leads`,
-            { report_id: report.data.id },
+            {
+              report_id: report.data.id,
+              email: user?.email ?? null,
+              ...readLeadDetails(),
+            },
             { signal: controller.signal },
           )
           toast.success('Report, workloads, and lead created')

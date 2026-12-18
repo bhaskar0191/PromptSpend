@@ -1,25 +1,25 @@
 import { useState, type FormEvent } from 'react'
 import axios from 'axios'
 import toast from 'react-hot-toast'
-import { useNavigate } from 'react-router-dom'
-
-type AuthResponse = {
-  access_token: string
-  token_type: string
-  name: string
-  email: string
-}
+import { Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { useAuth, type AuthResponse } from '../context/AuthContext'
 
 const apiBaseUrl = import.meta.env.VITE_API_BASE_URL ?? 'http://127.0.0.1:8000'
 
 export default function Login() {
   const navigate = useNavigate()
+  const location = useLocation()
+  const { isAuthenticated, login } = useAuth()
   const [mode, setMode] = useState<'login' | 'register'>('login')
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
+
+  if (isAuthenticated) {
+    return <Navigate replace to="/" />
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -34,9 +34,10 @@ export default function Login() {
           : { email: email.trim(), password }
       const { data } = await axios.post<AuthResponse>(`${apiBaseUrl}${endpoint}`, payload)
 
-      localStorage.setItem('meterline-auth', JSON.stringify(data))
+      login(data)
       toast.success(mode === 'register' ? 'Account created successfully' : 'Signed in successfully')
-      navigate('/')
+      const state = location.state as { from?: string } | null
+      navigate(state?.from && state.from !== '/login' ? state.from : '/', { replace: true })
     } catch (requestError) {
       const detail = axios.isAxiosError(requestError)
         ? requestError.response?.data?.detail

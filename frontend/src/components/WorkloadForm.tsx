@@ -16,7 +16,14 @@ type WorkloadResponse = WorkloadPayload & {
 }
 
 type WorkloadFormProps = {
-  onCreated?: (workload: WorkloadResponse) => void
+  onCreated?: (
+    workload: WorkloadResponse,
+    lead: {
+      company: string
+      role: string
+      spend_band: string
+    },
+  ) => void
 }
 
 const apiBaseUrl = import.meta.env.VITE_API_BASE_URL ?? 'http://127.0.0.1:8000'
@@ -40,6 +47,9 @@ export default function WorkloadForm({ onCreated }: WorkloadFormProps) {
     input_tokens: '',
     output_tokens: '',
     task_type: '',
+    company: '',
+    role: '',
+    spend_band: '',
   })
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [error, setError] = useState('')
@@ -83,7 +93,11 @@ export default function WorkloadForm({ onCreated }: WorkloadFormProps) {
         payload,
       )
       setCreatedWorkload(data)
-      onCreated?.(data)
+      onCreated?.(data, {
+        company: values.company.trim(),
+        role: values.role.trim(),
+        spend_band: values.spend_band,
+      })
       setValues({
         report_id: '',
         provider: '',
@@ -92,6 +106,9 @@ export default function WorkloadForm({ onCreated }: WorkloadFormProps) {
         input_tokens: '',
         output_tokens: '',
         task_type: '',
+        company: '',
+        role: '',
+        spend_band: '',
       })
     } catch (requestError) {
       const detail = axios.isAxiosError(requestError)
@@ -178,6 +195,38 @@ export default function WorkloadForm({ onCreated }: WorkloadFormProps) {
               onChange={(event) => updateField('task_type', event.target.value)}
               placeholder="chat"
             />
+          </label>
+          <label className={labelClassName}>
+            Company
+            <input
+              className={inputClassName}
+              value={values.company}
+              onChange={(event) => updateField('company', event.target.value)}
+              placeholder="Acme Inc."
+            />
+          </label>
+          <label className={labelClassName}>
+            Role
+            <input
+              className={inputClassName}
+              value={values.role}
+              onChange={(event) => updateField('role', event.target.value)}
+              placeholder="Engineering manager"
+            />
+          </label>
+          <label className={labelClassName}>
+            Monthly AI spend
+            <select
+              className={inputClassName}
+              value={values.spend_band}
+              onChange={(event) => updateField('spend_band', event.target.value)}
+            >
+              <option value="">Select a spend band</option>
+              <option value="under-$1k">Under $1k</option>
+              <option value="$1k-$10k">$1k-$10k</option>
+              <option value="$10k-$50k">$10k-$50k</option>
+              <option value="$50k+">$50k+</option>
+            </select>
           </label>
         </div>
 

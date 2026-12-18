@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
+import { useAuth } from '../context/AuthContext'
 
 const links = [
   { label: 'How it works', href: '#how-it-works' },
@@ -9,8 +10,16 @@ const links = [
 
 const Navbar = () => {
   const [menuOpen, setMenuOpen] = useState(false)
+  const { user, logout } = useAuth()
+  const navigate = useNavigate()
 
   const closeMenu = () => setMenuOpen(false)
+
+  function handleLogout() {
+    logout()
+    closeMenu()
+    navigate('/login', { replace: true })
+  }
 
   return (
     <header className="sticky top-0 z-50 border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
@@ -44,12 +53,27 @@ const Navbar = () => {
         </a>
 
         <div className="hidden items-center gap-5 md:flex">
-          <Link
-            className="text-sm font-medium text-slate-700 transition-colors hover:text-slate-950"
-            to="/login"
-          >
-            Sign in
-          </Link>
+          {user ? (
+            <div className="flex items-center gap-3">
+              <span className="max-w-50 truncate text-sm font-medium text-amber-50 p-3 rounded-full bg-slate-700">
+                {user.name.split(' ')[0].charAt(0).toUpperCase()}
+              </span>
+              <button
+                className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-800 transition-colors hover:bg-slate-50"
+                onClick={handleLogout}
+                type="button"
+              >
+                Sign out
+              </button>
+            </div>
+          ) : (
+            <Link
+              className="text-sm font-medium text-slate-700 transition-colors hover:text-slate-950"
+              to="/login"
+            >
+              Sign in
+            </Link>
+          )}
           <a
             className="rounded-lg bg-slate-950 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500"
             href="#analyzer"
@@ -115,13 +139,23 @@ const Navbar = () => {
             >
               Analyze your spend
             </a>
-            <Link
-              className="mt-1 rounded-lg border border-slate-300 px-4 py-3 text-center text-sm font-semibold text-slate-800 hover:bg-slate-50"
-              to="/login"
-              onClick={closeMenu}
-            >
-              Sign in
-            </Link>
+            {user ? (
+              <button
+                className="mt-1 rounded-lg border border-slate-300 px-4 py-3 text-center text-sm font-semibold text-slate-800 hover:bg-slate-50"
+                onClick={handleLogout}
+                type="button"
+              >
+                Sign out
+              </button>
+            ) : (
+              <Link
+                className="mt-1 rounded-lg border border-slate-300 px-4 py-3 text-center text-sm font-semibold text-slate-800 hover:bg-slate-50"
+                to="/login"
+                onClick={closeMenu}
+              >
+                Sign in
+              </Link>
+            )}
           </div>
         </div>
       )}
