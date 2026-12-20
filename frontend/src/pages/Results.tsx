@@ -12,6 +12,11 @@ type ResultsLocationState = {
   workloads?: CostBreakdownWorkload[]
 }
 
+const currencyFormatter = new Intl.NumberFormat('en-US', {
+  style: 'currency',
+  currency: 'USD',
+})
+
 function readSavedWorkloads() {
   const saved = sessionStorage.getItem('meterline-workloads')
   if (!saved) return []
@@ -27,6 +32,8 @@ export default function Results() {
   const location = useLocation()
   const locationState = (location.state as ResultsLocationState | null) ?? {}
   const [costs, setCosts] = useState<CostBreakdownResult | null>(null)
+  const [shareId, setShareId] = useState('')
+  const [copied, setCopied] = useState(false)
   const workloads = useMemo(
     () =>
       locationState.workloads?.length
@@ -34,6 +41,35 @@ export default function Results() {
         : readSavedWorkloads(),
     [locationState.workloads],
   )
+  const shareUrl = shareId
+    ? `${window.location.origin}/share/${shareId}`
+    : ''
+
+  async function shareReport() {
+    if (!shareUrl) return
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: 'My PromptSpend savings report',
+          text: costs
+            ? `I found ${currencyFormatter.format(costs.annual_savings)} in projected annual AI savings.`
+            : 'View my AI cost savings report.',
+          url: shareUrl,
+        })
+        return
+      } catch {
+        // The user dismissed the native share sheet; leave the copy link available.
+      }
+    }
+    await copyShareLink()
+  }
+
+  async function copyShareLink() {
+    if (!shareUrl) return
+    await navigator.clipboard.writeText(shareUrl)
+    setCopied(true)
+    window.setTimeout(() => setCopied(false), 1800)
+  }
 
   return (
     <div className="min-h-screen bg-[#f7f9f7] text-slate-950">
@@ -69,8 +105,44 @@ export default function Results() {
           <>
             <div className="grid gap-6 lg:grid-cols-2">
               <CostBreakdown workloads={workloads} onCalculated={setCosts} />
-              <RecommendationCard workloads={workloads} />
+              <RecommendationCard
+                workloads={workloads}
+                onReportCreated={setShareId}
+              />
             </div>
+            {shareId && (
+              <section className="mt-6 overflow-hidden rounded-2xl border border-emerald-200 bg-emerald-950 text-white shadow-sm">
+                <div className="flex flex-col gap-5 p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-[0.16em] text-emerald-300">
+                      Your shareable report
+                    </p>
+                    <h2 className="mt-2 text-2xl font-semibold">
+                      Turn this insight into a conversation.
+                    </h2>
+                    <p className="mt-2 max-w-xl text-sm leading-6 text-emerald-100">
+                      This public link shows models, usage, and savings only. Email and company details stay private.
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 flex-col gap-2 sm:flex-row">
+                    <button
+                      type="button"
+                      onClick={shareReport}
+                      className="rounded-lg bg-white px-4 py-3 text-sm font-semibold text-emerald-950 transition hover:bg-emerald-50"
+                    >
+                      Share report
+                    </button>
+                    <button
+                      type="button"
+                      onClick={copyShareLink}
+                      className="rounded-lg border border-emerald-400 px-4 py-3 text-sm font-semibold text-white transition hover:bg-emerald-900"
+                    >
+                      {copied ? 'Link copied' : 'Copy link'}
+                    </button>
+                  </div>
+                </div>
+              </section>
+            )}
             <div className="mt-6">
               <SavingsChart costs={costs} />
             </div>

@@ -23,6 +23,17 @@ def create_workload(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="Report not found",
             )
+    existing = db.query(Workload).filter(
+        Workload.report_id == payload.report_id,
+        Workload.provider == payload.provider,
+        Workload.model == payload.model,
+        Workload.requests_month == payload.requests_month,
+        Workload.input_tokens == payload.input_tokens,
+        Workload.output_tokens == payload.output_tokens,
+        Workload.task_type == payload.task_type,
+    ).first()
+    if existing:
+        return existing
     workload = Workload(id=str(uuid4()), **payload.dict())
     db.add(workload)
     db.commit()

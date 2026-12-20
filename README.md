@@ -56,3 +56,8 @@ The app runs at `http://localhost:5173`.
 
 The frontend is protected with authentication context. Keep `VITE_API_BASE_URL` set
 to the backend URL in `frontend/.env`.
+
+## Documentation
+
+- [ARCHITECTURE.md](ARCHITECTURE.md) - system diagram, data flow, stack rationale,
+  LLM controls, and scaling recommendations.

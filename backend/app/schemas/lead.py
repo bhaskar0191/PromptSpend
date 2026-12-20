@@ -7,7 +7,7 @@ from pydantic import BaseModel, ConfigDict, EmailStr, Field
 class LeadCreate(BaseModel):
     report_id: Optional[str] = Field(default=None, max_length=36)
     email: Optional[EmailStr] = None
-    company: Optional[str] = None
+    company_name: Optional[str] = None
     role: Optional[str] = None
     spend_band: Optional[str] = None
 

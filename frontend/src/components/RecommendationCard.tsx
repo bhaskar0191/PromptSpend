@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import axios from 'axios'
 import toast from 'react-hot-toast'
 import { useAuth } from '../context/AuthContext'
@@ -29,6 +29,7 @@ type CostBreakdownResult = {
 
 type RecommendationCardProps = {
   workloads: RecommendationWorkload[]
+  onReportCreated?: (shareId: string) => void
 }
 
 const apiBaseUrl = import.meta.env.VITE_API_BASE_URL ?? 'http://127.0.0.1:8000'
@@ -62,13 +63,15 @@ function getErrorMessage(error: unknown) {
   return 'Could not load model recommendations. Check the API connection and try again.'
 }
 
-export default function RecommendationCard({ workloads }: RecommendationCardProps) {
+export default function RecommendationCard({ workloads, onReportCreated }: RecommendationCardProps) {
   const { user } = useAuth()
+  const trackingWorkloadKeys = useRef(new Set<string>())
   const [recommendations, setRecommendations] = useState<ModelRecommendation[]>([])
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState('')
   const [trackingError, setTrackingError] = useState('')
   const workloadKey = JSON.stringify(workloads)
+  const trackingStorageKey = `meterline-tracked-report:${workloadKey}`
 
   useEffect(() => {
     if (workloads.length === 0) {
@@ -85,6 +88,16 @@ export default function RecommendationCard({ workloads }: RecommendationCardProp
     setTrackingError('')
     setIsLoading(true)
 
+    try {
+      const savedTracking = sessionStorage.getItem(trackingStorageKey)
+      if (savedTracking) {
+        const parsed = JSON.parse(savedTracking) as { shareId?: string }
+        if (parsed.shareId) onReportCreated?.(parsed.shareId)
+      }
+    } catch {
+      sessionStorage.removeItem(trackingStorageKey)
+    }
+
     axios
       .post<RecommendationResponse>(
         `${apiBaseUrl}/api/recommendations`,
@@ -95,11 +108,15 @@ export default function RecommendationCard({ workloads }: RecommendationCardProp
         setRecommendations(data.recommendations)
 
         try {
+          const savedTracking = sessionStorage.getItem(trackingStorageKey)
+          if (savedTracking || trackingWorkloadKeys.current.has(workloadKey)) return
+
           const { data: costs } = await axios.post<CostBreakdownResult>(
             `${apiBaseUrl}/api/calculate`,
             { workloads },
             { signal: controller.signal },
           )
+          trackingWorkloadKeys.current.add(workloadKey)
           const report = await axios.post(
             `${apiBaseUrl}/api/reports`,
             {
@@ -129,6 +146,13 @@ export default function RecommendationCard({ workloads }: RecommendationCardProp
             },
             { signal: controller.signal },
           )
+          if (typeof report.data.share_id === 'string' && report.data.share_id) {
+            sessionStorage.setItem(
+              trackingStorageKey,
+              JSON.stringify({ reportId: report.data.id, shareId: report.data.share_id }),
+            )
+            onReportCreated?.(report.data.share_id)
+          }
           toast.success('Report, workloads, and lead created')
         } catch (trackingRequestError: unknown) {
           if (!controller.signal.aborted) {

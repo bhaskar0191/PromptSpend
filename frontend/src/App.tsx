@@ -5,6 +5,7 @@ import Results from './pages/Results'
 import Login from './components/Login'
 import ProtectedRoute from './components/ProtectedRoute'
 import { AuthProvider } from './context/AuthContext'
+import PublicReport from './pages/PublicReport'
 
 const App = () => (
   <AuthProvider>
@@ -26,6 +27,7 @@ const App = () => (
             </ProtectedRoute>
           }
         />
+        <Route path="/share/:shareId" element={<PublicReport />} />
         <Route path="/login" element={<Login />} />
       </Routes>
     </BrowserRouter>
