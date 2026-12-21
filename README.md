@@ -36,6 +36,22 @@ python -m uvicorn app.main:app --reload
 
 The API runs at `http://127.0.0.1:8000`.
 
+## Render deployment
+
+Create or update the Web Service using [render.yaml](render.yaml). Set these
+environment variables in Render:
+
+- `DATABASE_URL`: an externally reachable SQLAlchemy database URL
+- `JWT_SECRET_KEY`: a strong persistent secret
+- `CORS_ORIGINS`: comma-separated production frontend URLs
+- `OPENAI_API_KEY`: optional; required only for LLM parsing
+
+The Web Service must use `backend` as its Root Directory and this Start Command:
+
+```sh
+python -m uvicorn app.main:app --host 0.0.0.0 --port $PORT
+```
+
 ## Frontend setup
 
 ```powershell
