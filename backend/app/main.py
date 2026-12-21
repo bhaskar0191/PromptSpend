@@ -22,6 +22,7 @@ cors_origins = [
 cors_origins.extend([
     "http://localhost:5173",
     "http://127.0.0.1:5173",
+    "https://prompt-spend-sigma.vercel.app"
 ])
 
 app.add_middleware(
