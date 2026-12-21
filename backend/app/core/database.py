@@ -22,7 +22,13 @@ def get_session_factory():
         if database_url.startswith("postgres://"):
             database_url = database_url.replace(
                 "postgres://",
+                "postgresql+psycopg://",
+                1,
+            )
+        elif database_url.startswith("postgresql://"):
+            database_url = database_url.replace(
                 "postgresql://",
+                "postgresql+psycopg://",
                 1,
             )
         connect_args = (
@@ -39,13 +45,17 @@ def get_session_factory():
                 "Set DATABASE_URL or configure " + ", ".join(missing)
             )
 
+        host = os.environ["DB_HOST"]
+        default_port = 5432 if "supabase" in host.lower() else 3306
+        port = int(os.getenv("DB_PORT", str(default_port)))
+        dialect = "postgresql+psycopg" if port == 5432 else "mysql+pymysql"
         engine = create_engine(
             URL.create(
-                "mysql+pymysql",
+                dialect,
                 username=os.environ["DB_USER"],
                 password=os.environ["DB_PASSWORD"],
                 host=os.environ["DB_HOST"],
-                port=int(os.getenv("DB_PORT", "3306")),
+                port=port,
                 database=os.environ["DB_NAME"],
             )
         )
