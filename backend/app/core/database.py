@@ -19,6 +19,12 @@ def get_session_factory():
     database_url = os.getenv("DATABASE_URL")
 
     if database_url:
+        if database_url.startswith("postgres://"):
+            database_url = database_url.replace(
+                "postgres://",
+                "postgresql://",
+                1,
+            )
         connect_args = (
             {"check_same_thread": False}
             if database_url.startswith("sqlite")
